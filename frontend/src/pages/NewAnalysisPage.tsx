@@ -12,6 +12,7 @@ import {
   ChevronUp
 } from 'lucide-react';
 import { apiService } from '../services/api';
+import { IS_PUBLIC_DEMO, DEMO_SAMPLE_CASE_ID } from '../config';
 
 export const NewAnalysisPage: React.FC = () => {
   const navigate = useNavigate();
@@ -96,6 +97,37 @@ export const NewAnalysisPage: React.FC = () => {
     setPreviewUrl(null);
     setErrorMsg(null);
   };
+
+  if (IS_PUBLIC_DEMO) {
+    return (
+      <div className="space-y-8 max-w-4xl mx-auto pb-16">
+        <div className="border-b border-slate-200 dark:border-[#1b2742] pb-6">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
+            New Panoramic Analysis
+          </h1>
+          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
+            Uploads are turned off here because the trained model is not hosted with this demo.
+          </p>
+        </div>
+        <div className="bg-white dark:bg-[#0d1322] border border-slate-200 dark:border-[#1b2742] rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
+          <img
+            src="/samples/opg_sample.png"
+            alt="Sample dental radiograph"
+            className="w-full max-h-80 object-contain rounded-xl bg-black"
+          />
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Open the sample case to walk through the review workflow: image layers, region details, clinician sign-off, and PDF or JSON export.
+          </p>
+          <button
+            onClick={() => navigate(`/results/${DEMO_SAMPLE_CASE_ID}`)}
+            className="w-full py-3 px-6 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition"
+          >
+            Open sample case
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 max-w-4xl mx-auto pb-16">

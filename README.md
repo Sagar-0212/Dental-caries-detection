@@ -8,6 +8,8 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
+**[Live demo](https://dental-caries-ai-omega.vercel.app)**: an interactive walkthrough of the review dashboard using illustrative sample cases. The trained model is not hosted there, so uploads are turned off.
+
 > **Clinical Decision Support & Research Platform:** An end-to-end semi-supervised deep learning system for pixel-level dental caries segmentation on panoramic radiographs (Orthopantomograms / OPGs), coupled with a real-time clinical review dashboard and a context-aware Gemini AI explanation assistant.
 
 ---

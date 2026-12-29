@@ -11,6 +11,7 @@ import { SAMPLE_ANALYSES, MOCK_HISTORY, MOCK_REPORTS } from '../data/mockData';
 import { generateClinicalPDF } from './pdfReportGenerator';
 import { generateAnatomicalCariesAnalysis, generateSyntheticRadiographAnalysis } from '../utils/maskGenerator';
 import { idbSaveAnalysis, idbGetAnalysis } from '../utils/storageDb';
+import { IS_PUBLIC_DEMO, DEMO_NOTICE } from '../config';
 
 const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000';
 
@@ -18,6 +19,11 @@ const client = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
 });
+
+// The public demo has no backend: fail fast instead of calling localhost from a visitor's browser.
+if (IS_PUBLIC_DEMO) {
+  client.interceptors.request.use(() => Promise.reject(new Error('No backend in public demo')));
+}
 
 // Emotional Tone Detector for AI Assistant
 export function detectEmotionalTone(message: string): 'anxious' | 'worried' | 'confused' | 'scared' | 'frustrated' | 'neutral' | 'reassured' {
@@ -97,6 +103,9 @@ export const apiService = {
   },
 
   async analyzeRadiograph(file: File, threshold: number = 0.5): Promise<AnalysisResult> {
+    if (IS_PUBLIC_DEMO) {
+      throw new Error('Model inference is not available in the public demo.');
+    }
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -286,7 +295,10 @@ export const apiService = {
       const response = await client.get('/api/reports');
       return response.data;
     } catch {
-      return MOCK_REPORTS;
+      // Nobody has clinically verified the sample cases, so the public demo must not say so.
+      return IS_PUBLIC_DEMO
+        ? MOCK_REPORTS.map((r) => ({ ...r, reviewStatus: 'Pending Review' }))
+        : MOCK_REPORTS;
     }
   },
 
@@ -367,7 +379,11 @@ export const apiService = {
       this.triggerFileDownload(blob, filename);
     } catch {
       const analysis = await this.getAnalysis(analysisId);
-      const jsonString = JSON.stringify(analysis, null, 2);
+      const jsonString = JSON.stringify(
+        IS_PUBLIC_DEMO ? { notice: DEMO_NOTICE, ...analysis } : analysis,
+        null,
+        2
+      );
       const blob = new Blob([jsonString], { type: 'application/json' });
       this.triggerFileDownload(blob, filename);
     }

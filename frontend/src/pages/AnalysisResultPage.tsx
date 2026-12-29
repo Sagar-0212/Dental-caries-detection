@@ -31,6 +31,7 @@ import { AnalysisResult, ClinicalReviewData } from '../types/api';
 import { ImageLightboxModal } from '../components/ImageLightboxModal';
 import { useAIChat } from '../context/AIChatContext';
 import { MODEL_BENCHMARK_METRICS } from '../constants/clinicalMetadata';
+import { IS_PUBLIC_DEMO } from '../config';
 
 export const AnalysisResultPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -366,7 +367,7 @@ export const AnalysisResultPage: React.FC = () => {
         <div className="flex items-center gap-2 font-mono text-[11px] bg-white/80 dark:bg-[#080d1a]/80 px-3 py-1.5 rounded-xl border border-cyan-200 dark:border-cyan-500/30 shrink-0">
           <Cpu className="w-3.5 h-3.5 text-cyan-500" />
           <span className="text-slate-500 dark:text-slate-400">Model:</span>
-          <span className="font-semibold text-slate-800 dark:text-slate-200">{MODEL_BENCHMARK_METRICS.checkpoint}</span>
+          <span className="font-semibold text-slate-800 dark:text-slate-200">{IS_PUBLIC_DEMO ? 'Not run (illustrative sample)' : MODEL_BENCHMARK_METRICS.checkpoint}</span>
           <span className="text-slate-400">&bull;</span>
           <span className="text-cyan-600 dark:text-cyan-400 font-semibold">{MODEL_BENCHMARK_METRICS.operatingThresholdStr}</span>
         </div>

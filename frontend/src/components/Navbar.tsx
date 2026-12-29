@@ -32,7 +32,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/90 dark:bg-[#070a12]/80 backdrop-blur-md border-b border-slate-200 dark:border-[#1b2742] px-4 sm:px-6 flex items-center justify-between transition-colors">
+    <header className="sticky top-0 z-30 h-16 shrink-0 bg-white/90 dark:bg-[#070a12]/80 backdrop-blur-md border-b border-slate-200 dark:border-[#1b2742] px-4 sm:px-6 flex items-center justify-between transition-colors">
       {/* Left: Mobile Menu & Title */}
       <div className="flex items-center space-x-3">
         {onOpenMobileMenu && (

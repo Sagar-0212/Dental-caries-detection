@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { AnalysisResult } from '../types/api';
+import { IS_PUBLIC_DEMO, DEMO_NOTICE } from '../config';
 
 /**
  * Generates a clean, spacious, high-readability 2-page Medical Clinical AI PDF Report.
@@ -513,6 +514,18 @@ export async function generateClinicalPDF(analysis: AnalysisResult): Promise<Blo
   doc.setFontSize(7);
   doc.setTextColor(lightSlate[0], lightSlate[1], lightSlate[2]);
   doc.text('Page 2 of 2 • Dental Caries Detection & Decision Support System • The AI output is intended to support, not replace, professional clinical judgment.', margin, pageHeight - 7);
+
+  if (IS_PUBLIC_DEMO) {
+    for (let page = 1; page <= doc.getNumberOfPages(); page++) {
+      doc.setPage(page);
+      doc.setFillColor(153, 27, 27);
+      doc.rect(0, 0, pageWidth, 8, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(255, 255, 255);
+      doc.text(`DEMO: ${DEMO_NOTICE}`, pageWidth / 2, 5.2, { align: 'center' });
+    }
+  }
 
   return doc.output('blob');
 }

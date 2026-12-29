@@ -17,6 +17,7 @@ import { LimitationsPage } from './pages/LimitationsPage';
 import { FAQPage } from './pages/FAQPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PRODUCT_INFO } from './constants/clinicalMetadata';
+import { IS_PUBLIC_DEMO } from './config';
 
 const AppContent: React.FC = () => {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -40,6 +41,15 @@ const AppContent: React.FC = () => {
           <Navbar
             onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
           />
+
+          {IS_PUBLIC_DEMO && (
+            <div role="note" className="shrink-0 sm:sticky sm:top-16 z-20 px-4 sm:px-6 py-2.5 text-xs leading-relaxed bg-amber-50 dark:bg-[#20140a] border-b border-amber-200 dark:border-amber-900/50 text-amber-900 dark:text-amber-200">
+              <strong>Portfolio demo.</strong> The segmentation model is not running on this site. Cases shown are illustrative sample data, not model output or patient records. Not for medical use.{' '}
+              <a href="https://github.com/Sagar-0212/Dental-caries-detection" target="_blank" rel="noreferrer" className="font-semibold underline">
+                View the code
+              </a>
+            </div>
+          )}
 
           {/* Content Container */}
           <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
