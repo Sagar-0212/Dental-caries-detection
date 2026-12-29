@@ -17,7 +17,7 @@ import { apiService, detectEmotionalTone } from '../services/api';
 import { AssistantMessage, AnalysisResult } from '../types/api';
 import { useAIChat, ExplanationMode } from '../context/AIChatContext';
 import { MarkdownRenderer } from './MarkdownRenderer';
-import { IS_PUBLIC_DEMO } from '../config';
+import { IS_PUBLIC_DEMO, isSampleCase } from '../config';
 
 interface AIAssistantDrawerProps {
   isOpen?: boolean;
@@ -85,7 +85,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
         id: `welcome-${Date.now()}`,
         sender: 'assistant',
         text: currentCase?.findings && currentCase.findings.length > 0
-          ? `I am ready to explain the findings from the current analyzed case. ${IS_PUBLIC_DEMO ? 'This illustrative sample shows' : 'The MLUA model identified'} ${currentCase.findings.length} suspected caries candidate(s). What would you like me to explain?`
+          ? `I am ready to explain the findings from the current analyzed case. ${isSampleCase(currentCase.id) ? 'This illustrative sample shows' : 'The MLUA model identified'} ${currentCase.findings.length} suspected caries candidate(s). What would you like me to explain?`
           : 'Hello. I am your Dental AI Assistant. You can ask me general questions about the MLUA model, validation metrics, or upload an X-ray to interpret specific findings.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       },

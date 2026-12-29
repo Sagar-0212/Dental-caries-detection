@@ -31,13 +31,14 @@ import { AnalysisResult, ClinicalReviewData } from '../types/api';
 import { ImageLightboxModal } from '../components/ImageLightboxModal';
 import { useAIChat } from '../context/AIChatContext';
 import { MODEL_BENCHMARK_METRICS } from '../constants/clinicalMetadata';
-import { IS_PUBLIC_DEMO } from '../config';
+import { isSampleCase } from '../config';
 
 export const AnalysisResultPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const { openAssistant, setActiveAnalysis } = useAIChat();
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const initialTab = searchParams.get('tab') === 'verification' || searchParams.get('tab') === 'review'
     ? 'verification'
     : searchParams.get('tab') === 'localization'
@@ -72,6 +73,7 @@ export const AnalysisResultPage: React.FC = () => {
 
   useEffect(() => {
     if (id) {
+      setNotFound(false);
       apiService.getAnalysis(id).then((data) => {
         setAnalysis(data);
         setActiveAnalysis(data);
@@ -87,6 +89,10 @@ export const AnalysisResultPage: React.FC = () => {
           if (data.clinicalReview.additionalNotes) setDoctorNotes(data.clinicalReview.additionalNotes);
           setReviewSavedSuccess(true);
         }
+      }).catch(() => {
+        setAnalysis(null);
+        setActiveAnalysis(null);
+        setNotFound(true);
       });
     }
   }, [id, setActiveAnalysis]);
@@ -139,6 +145,18 @@ export const AnalysisResultPage: React.FC = () => {
     setLightboxInitialLayer(layer);
     setIsLightboxOpen(true);
   };
+
+  if (notFound) {
+    return (
+      <div className="py-24 text-center space-y-3">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Case not found</h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400">There is no saved result for case {id}.</p>
+        <Link to="/history" className="inline-block text-sm font-semibold text-cyan-600 dark:text-cyan-400 hover:underline">
+          Back to History
+        </Link>
+      </div>
+    );
+  }
 
   if (!analysis) {
     return (
@@ -367,7 +385,7 @@ export const AnalysisResultPage: React.FC = () => {
         <div className="flex items-center gap-2 font-mono text-[11px] bg-white/80 dark:bg-[#080d1a]/80 px-3 py-1.5 rounded-xl border border-cyan-200 dark:border-cyan-500/30 shrink-0">
           <Cpu className="w-3.5 h-3.5 text-cyan-500" />
           <span className="text-slate-500 dark:text-slate-400">Model:</span>
-          <span className="font-semibold text-slate-800 dark:text-slate-200">{IS_PUBLIC_DEMO ? 'Not run (illustrative sample)' : MODEL_BENCHMARK_METRICS.checkpoint}</span>
+          <span className="font-semibold text-slate-800 dark:text-slate-200">{isSampleCase(analysis.id) ? 'Not run (illustrative sample)' : MODEL_BENCHMARK_METRICS.checkpoint}</span>
           <span className="text-slate-400">&bull;</span>
           <span className="text-cyan-600 dark:text-cyan-400 font-semibold">{MODEL_BENCHMARK_METRICS.operatingThresholdStr}</span>
         </div>
@@ -475,7 +493,8 @@ export const AnalysisResultPage: React.FC = () => {
                 {analysis.findings && analysis.findings.length > 0 && (
                   <div className="absolute inset-0 pointer-events-none">
                     {analysis.findings.map((f, idx) => {
-                      const [origX, origY, origW, origH] = f.bbox || [200 + idx * 100, 140, 40, 30];
+                      if (!f.bbox) return null;
+                      const [origX, origY, origW, origH] = f.bbox;
                       const leftPct = (origX / 600) * 100;
                       const topPct = (origY / 300) * 100;
                       const widthPct = Math.max(6, (origW / 600) * 100);

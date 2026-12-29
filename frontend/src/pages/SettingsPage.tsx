@@ -84,7 +84,7 @@ export const SettingsPage: React.FC = () => {
                 }`}
               />
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                {health.status === 'ONLINE' ? 'ONLINE / CONNECTED' : 'READY / STANDALONE'}
+                {health.status === 'ONLINE' ? 'ONLINE / CONNECTED' : 'NOT CONNECTED'}
               </span>
             </div>
           </div>

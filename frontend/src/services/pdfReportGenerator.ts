@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { AnalysisResult } from '../types/api';
-import { IS_PUBLIC_DEMO, DEMO_NOTICE } from '../config';
+import { isSampleCase, DEMO_NOTICE } from '../config';
 
 /**
  * Generates a clean, spacious, high-readability 2-page Medical Clinical AI PDF Report.
@@ -89,41 +89,28 @@ export async function generateClinicalPDF(analysis: AnalysisResult): Promise<Blo
         } catch {
           // fallback
         }
-        resolve(createPlaceholderCanvas(false));
+        resolve(createPlaceholderCanvas());
       };
       img.onerror = () => {
-        resolve(createPlaceholderCanvas(url.includes('mask') || url.includes('binary')));
+        resolve(createPlaceholderCanvas());
       };
       img.src = url;
     });
   };
 
-  const createPlaceholderCanvas = (isMask: boolean): string => {
+  const createPlaceholderCanvas = (): string => {
     const canvas = document.createElement('canvas');
     canvas.width = 800;
     canvas.height = 480;
     const ctx = canvas.getContext('2d');
-    if (ctx) {
-      if (isMask) {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, 800, 480);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.ellipse(380, 240, 24, 18, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.ellipse(540, 260, 18, 14, 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(0, 0, 800, 480);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '20px sans-serif';
-        ctx.fillText('Panoramic Radiograph (OPG)', 250, 240);
-      }
-      return canvas.toDataURL('image/jpeg');
-    }
-    return '';
+    if (!ctx) return '';
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, 800, 480);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '20px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Image could not be loaded', 400, 240);
+    return canvas.toDataURL('image/jpeg');
   };
 
   const originalImgBase64 = await loadImageData(analysis.originalImageUrl);
@@ -515,7 +502,7 @@ export async function generateClinicalPDF(analysis: AnalysisResult): Promise<Blo
   doc.setTextColor(lightSlate[0], lightSlate[1], lightSlate[2]);
   doc.text('Page 2 of 2 • Dental Caries Detection & Decision Support System • The AI output is intended to support, not replace, professional clinical judgment.', margin, pageHeight - 7);
 
-  if (IS_PUBLIC_DEMO) {
+  if (isSampleCase(analysis.id)) {
     for (let page = 1; page <= doc.getNumberOfPages(); page++) {
       doc.setPage(page);
       doc.setFillColor(153, 27, 27);
@@ -523,7 +510,7 @@ export async function generateClinicalPDF(analysis: AnalysisResult): Promise<Blo
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8);
       doc.setTextColor(255, 255, 255);
-      doc.text(`DEMO: ${DEMO_NOTICE}`, pageWidth / 2, 5.2, { align: 'center' });
+      doc.text(`SAMPLE: ${DEMO_NOTICE}`, pageWidth / 2, 5.2, { align: 'center' });
     }
   }
 

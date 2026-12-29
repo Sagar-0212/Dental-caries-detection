@@ -9,9 +9,7 @@ import {
 } from '../types/api';
 import { SAMPLE_ANALYSES, MOCK_HISTORY, MOCK_REPORTS } from '../data/mockData';
 import { generateClinicalPDF } from './pdfReportGenerator';
-import { generateAnatomicalCariesAnalysis, generateSyntheticRadiographAnalysis } from '../utils/maskGenerator';
-import { idbSaveAnalysis, idbGetAnalysis } from '../utils/storageDb';
-import { IS_PUBLIC_DEMO, DEMO_NOTICE } from '../config';
+import { IS_PUBLIC_DEMO, DEMO_NOTICE, isSampleCase } from '../config';
 
 const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000';
 
@@ -44,42 +42,6 @@ Object.entries(SAMPLE_ANALYSES).forEach(([key, val]) => {
   runtimeAnalysesCache.set(key, val);
 });
 
-// Local storage helpers for lightweight metadata persistence
-const STORAGE_KEY_CUSTOM_HISTORY = 'dental_caries_custom_history';
-
-async function saveCustomAnalysisToStorage(analysis: AnalysisResult) {
-  try {
-    // 1. Save in-memory
-    runtimeAnalysesCache.set(analysis.id, analysis);
-    SAMPLE_ANALYSES[analysis.id] = analysis;
-
-    // 2. Save full high-res images to IndexedDB
-    await idbSaveAnalysis(analysis);
-
-    // 3. Save lightweight history item in localStorage
-    const existingHistRaw = localStorage.getItem(STORAGE_KEY_CUSTOM_HISTORY);
-    const existingHist: HistoryItem[] = existingHistRaw ? JSON.parse(existingHistRaw) : [];
-    const isNoCaries = analysis.summary.totalLesions === 0;
-    const histItem: HistoryItem = {
-      id: analysis.id,
-      timestamp: analysis.timestamp,
-      filename: analysis.filename,
-      patientId: analysis.patientPseudoId || `PT-${analysis.id.slice(-4)}-CLINICAL`,
-      overallFinding: isNoCaries ? "NO CARIES DETECTED" : analysis.overallFinding,
-      stageLevel: isNoCaries ? "0" : (analysis.stage.level.replace(/[^0-9]/g, '') || "1"),
-      lesionCount: analysis.summary.totalLesions,
-      affectedAreaPercent: analysis.summary.affectedAreaPercent,
-      meanConfidence: analysis.summary.meanConfidence,
-      isReviewed: Boolean(analysis.clinicalReview?.isVerified),
-      status: "COMPLETED",
-    };
-    const updatedHist = [histItem, ...existingHist.filter(h => h.id !== analysis.id)];
-    localStorage.setItem(STORAGE_KEY_CUSTOM_HISTORY, JSON.stringify(updatedHist));
-  } catch (err) {
-    console.warn("Storage write failed", err);
-  }
-}
-
 export const apiService = {
   async getHealth(): Promise<HealthStatus> {
     try {
@@ -102,113 +64,29 @@ export const apiService = {
     }
   },
 
+  /**
+   * Sends a radiograph to the inference backend. If no model answers, this throws:
+   * the app must never invent findings for an uploaded image.
+   */
   async analyzeRadiograph(file: File, threshold: number = 0.5): Promise<AnalysisResult> {
-    if (IS_PUBLIC_DEMO) {
-      throw new Error('Model inference is not available in the public demo.');
-    }
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      formData.append('threshold', threshold.toString());
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('threshold', threshold.toString());
 
+    try {
       const response = await client.post('/api/analyze', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 120000,
       });
-      return response.data;
-    } catch {
-      // Simulate realistic clinical analysis processing time
-      await new Promise((res) => setTimeout(res, 2200));
-
-      const generated = await generateAnatomicalCariesAnalysis(file, threshold);
-      const newId = `CA-${Date.now().toString().slice(-6)}`;
-      const hasLesions = generated.findings.length > 0;
-      let highestStage = 'Stage 0';
-      if (hasLesions) {
-        // Stage 3 if any lesion is Stage 3 or pixelArea >= 600px or total affected area >= 1.80%
-        if (
-          generated.findings.some(f => f.stage?.includes('3') || (f.pixelArea && f.pixelArea >= 600)) ||
-          generated.affectedAreaPercent >= 1.80
-        ) {
-          highestStage = 'Stage 3';
-        } else if (
-          generated.findings.some(f => f.stage?.includes('2') || (f.pixelArea && f.pixelArea >= 250)) ||
-          generated.affectedAreaPercent >= 0.80
-        ) {
-          highestStage = 'Stage 2';
-        } else {
-          highestStage = 'Stage 1';
-        }
-      }
-
-      const stageInfo = !hasLesions ? {
-        level: "Stage 0",
-        title: "No Significant Caries Region Detected",
-        description: "No radiographic evidence of demineralization or suspicious radiolucency.",
-        color: "emerald" as const,
-      } : highestStage === 'Stage 3' ? {
-        level: "Level 3",
-        title: "Extensive Dentinal Caries",
-        description: "Deep radiolucency extending into inner dentin / pulp margin",
-        color: "red" as const,
-      } : highestStage === 'Stage 2' ? {
-        level: "Level 2",
-        title: "Moderate Caries",
-        description: "Demineralization penetrating the enamel-dentin junction (EDJ)",
-        color: "orange" as const,
-      } : {
-        level: "Level 1",
-        title: "Suspected Early Caries",
-        description: "Demineralization limited to enamel or outer dentin border",
-        color: "yellow" as const,
-      };
-
-      const result: AnalysisResult = {
-        id: newId,
-        timestamp: new Date().toISOString().replace('T', ' ').slice(0, 19),
-        filename: file.name,
-        patientPseudoId: `PT-${newId.slice(-4)}-CLINICAL`,
-        originalImageUrl: generated.originalImageUrl,
-        segmentationOverlayUrl: generated.segmentationOverlayUrl,
-        binaryMaskUrl: generated.binaryMaskUrl,
-        overallFinding: !hasLesions 
-          ? "NO CARIES DETECTED" 
-          : highestStage === 'Stage 3' 
-          ? "SUSPECTED EXTENSIVE CARIES" 
-          : highestStage === 'Stage 2' 
-          ? "SUSPECTED MODERATE CARIES" 
-          : "SUSPECTED EARLY CARIES",
-        stage: stageInfo,
-        summary: {
-          totalAreaPx: generated.totalAreaPx,
-          affectedAreaPercent: generated.affectedAreaPercent,
-          totalLesions: generated.findings.length,
-          meanConfidence: 0.94,
-          highestConfidence: 0.94,
-          regionsRequiringReview: generated.findings.length,
-        },
-        findings: generated.findings,
-        evaluationMetrics: {
-          diceScore: 0.71867,
-          iou: 0.57349,
-          precision: 0.78132,
-          recall: 0.67343,
-          f1Score: 0.71867,
-          accuracy: 0.99824,
-          benchmarkReference: "ResNet-34 + FPN MLUA (EXP-MLUA-003 E75, τ=0.50)",
-        },
-        clinicalRecommendation: !hasLesions 
-          ? "No suspicious caries lesions detected. Routine preventive dental care and periodic follow-up recommended."
-          : highestStage === 'Stage 3'
-          ? `Extensive deep demineralization detected (${generated.affectedAreaPercent}% area across ${generated.findings.length} lesion site(s)). Prompt clinical restorative evaluation and vitality testing recommended.`
-          : highestStage === 'Stage 2'
-          ? `Moderate dentinal radiolucency detected (${generated.affectedAreaPercent}% area across ${generated.findings.length} lesion site(s)). Clinical restorative correlation recommended.`
-          : `Early localized demineralization detected (${generated.affectedAreaPercent}% area across ${generated.findings.length} lesion site(s)). Clinical correlation is recommended.`,
-        inferenceTimeMs: 4970,
-      };
-
-      await saveCustomAnalysisToStorage(result);
-
+      const result: AnalysisResult = response.data;
+      runtimeAnalysesCache.set(result.id, result);
       return result;
+    } catch (err) {
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      if (status === undefined || status === 404) {
+        throw new Error('No segmentation model is connected, so this radiograph was not analyzed and no result was generated.');
+      }
+      throw new Error(`The analysis service returned an error (${status}). No result was generated.`);
     }
   },
 
@@ -217,40 +95,9 @@ export const apiService = {
       const response = await client.get(`/api/history/${id}`);
       return response.data;
     } catch {
-      // 1. Check in-memory runtime cache
-      if (runtimeAnalysesCache.has(id)) {
-        return runtimeAnalysesCache.get(id)!;
-      }
-
-      // 2. Check sample analyses
-      if (SAMPLE_ANALYSES[id]) {
-        return SAMPLE_ANALYSES[id];
-      }
-
-      // 3. Check IndexedDB persistent store
-      const idbResult = await idbGetAnalysis(id);
-      if (idbResult) {
-        runtimeAnalysesCache.set(id, idbResult);
-        return idbResult;
-      }
-
-      // 4. Check if this ID is in custom history or mock history and generate authentic dedicated scan
-      try {
-        const storedHistRaw = localStorage.getItem(STORAGE_KEY_CUSTOM_HISTORY);
-        const customHist: HistoryItem[] = storedHistRaw ? JSON.parse(storedHistRaw) : [];
-        const found = customHist.find(h => h.id === id) || MOCK_HISTORY.find(h => h.id === id);
-        if (found) {
-          const synth = generateSyntheticRadiographAnalysis(found);
-          runtimeAnalysesCache.set(id, synth);
-          await idbSaveAnalysis(synth);
-          return synth;
-        }
-      } catch (e) {
-        console.warn('Synthesis fallback error', e);
-      }
-
-      // 5. Default sample analysis
-      return SAMPLE_ANALYSES['CA-1788719555516'];
+      const cached = runtimeAnalysesCache.get(id);
+      if (cached) return cached;
+      throw new Error(`Case ${id} was not found.`);
     }
   },
 
@@ -259,34 +106,7 @@ export const apiService = {
       const response = await client.get('/api/history');
       return response.data;
     } catch {
-      try {
-        const storedHistRaw = localStorage.getItem(STORAGE_KEY_CUSTOM_HISTORY);
-        if (storedHistRaw) {
-          const customHist: HistoryItem[] = JSON.parse(storedHistRaw);
-          const combined = [...customHist, ...MOCK_HISTORY.filter(m => !customHist.some(c => c.id === m.id))];
-          return combined;
-        }
-      } catch (err) {
-        console.warn("Failed reading custom history", err);
-      }
       return MOCK_HISTORY;
-    }
-  },
-
-  async deleteHistory(id: string): Promise<boolean> {
-    try {
-      await client.delete(`/api/history/${id}`);
-      return true;
-    } catch {
-      try {
-        const storedHistRaw = localStorage.getItem(STORAGE_KEY_CUSTOM_HISTORY);
-        if (storedHistRaw) {
-          const customHist: HistoryItem[] = JSON.parse(storedHistRaw);
-          const filtered = customHist.filter(c => c.id !== id);
-          localStorage.setItem(STORAGE_KEY_CUSTOM_HISTORY, JSON.stringify(filtered));
-        }
-      } catch {}
-      return true;
     }
   },
 
@@ -295,10 +115,7 @@ export const apiService = {
       const response = await client.get('/api/reports');
       return response.data;
     } catch {
-      // Nobody has clinically verified the sample cases, so the public demo must not say so.
-      return IS_PUBLIC_DEMO
-        ? MOCK_REPORTS.map((r) => ({ ...r, reviewStatus: 'Pending Review' }))
-        : MOCK_REPORTS;
+      return MOCK_REPORTS;
     }
   },
 
@@ -313,35 +130,10 @@ export const apiService = {
         verifiedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
       };
 
-      if (runtimeAnalysesCache.has(analysisId)) {
-        const current = runtimeAnalysesCache.get(analysisId)!;
-        current.clinicalReview = updatedReview;
-        await idbSaveAnalysis(current);
-      } else {
-        const fromDb = await idbGetAnalysis(analysisId);
-        if (fromDb) {
-          fromDb.clinicalReview = updatedReview;
-          runtimeAnalysesCache.set(analysisId, fromDb);
-          await idbSaveAnalysis(fromDb);
-        }
-      }
-
-      if (SAMPLE_ANALYSES[analysisId]) {
-        SAMPLE_ANALYSES[analysisId].clinicalReview = updatedReview;
-      }
-
-      // Update history review flag in localStorage
-      try {
-        const storedHistRaw = localStorage.getItem(STORAGE_KEY_CUSTOM_HISTORY);
-        if (storedHistRaw) {
-          const customHist: HistoryItem[] = JSON.parse(storedHistRaw);
-          const item = customHist.find(h => h.id === analysisId);
-          if (item) {
-            item.isReviewed = true;
-            localStorage.setItem(STORAGE_KEY_CUSTOM_HISTORY, JSON.stringify(customHist));
-          }
-        }
-      } catch {}
+      // Without a backend the review is kept for this browser session only.
+      const current = runtimeAnalysesCache.get(analysisId);
+      if (!current) return false;
+      current.clinicalReview = updatedReview;
 
       return true;
     }
@@ -380,7 +172,7 @@ export const apiService = {
     } catch {
       const analysis = await this.getAnalysis(analysisId);
       const jsonString = JSON.stringify(
-        IS_PUBLIC_DEMO ? { notice: DEMO_NOTICE, ...analysis } : analysis,
+        isSampleCase(analysisId) ? { notice: DEMO_NOTICE, ...analysis } : analysis,
         null,
         2
       );
@@ -539,12 +331,17 @@ export const apiService = {
         const caseStageNote = asksCurrentReport ? ` The current active case is staged as ${lvl}${titlePart}.` : '';
 
         if (lower.includes('why level') || lower.includes('why is it level') || lower.includes('why is mine level') || lower.includes('how did you decide') || lower.includes('what made it level') || lower.includes('why is my case level') || lower.includes('bhai level 3 kyu') || lower.includes('kyu diya') || lower.includes('kaise decide') || lower.includes('why not level 2') || lower.includes('which lesion caused')) {
-          const drivingF = findings.find((f: any) => String(f.stage || '').includes('3')) || findings[0] || {};
-          const drivingId = drivingF.lesionNumber || drivingF.id || 'L1';
-          const drivingTooth = drivingF.toothNumberFDI || 36;
-          const drivingStage = drivingF.stage || 'Stage 3';
-          const drivingDepth = drivingF.cariesDepthIndicator || drivingF.depth || 'Deep Dentin / Pulp Border (D3)';
-          responseText = `The application assigned **Level 3** based on the **highest candidate stage heuristic rule**. Among the detected candidate findings, region **${drivingId}** on **Tooth ${drivingTooth}** exhibits **${drivingStage}** involvement (${drivingDepth}). Because the case-level staging heuristic assigns the maximum severity across all detected candidate lesions, candidate ${drivingId} drives the overall report classification to **Level 3**. Please note this is an algorithmic heuristic classification to assist clinical review, not a definitive clinical diagnosis.`;
+          const stageRank = (f: any) => Number(String(f.stage || '').replace(/[^0-9]/g, '')) || 0;
+          const drivingF = [...findings].sort((a: any, b: any) => stageRank(b) - stageRank(a))[0];
+          if (!drivingF) {
+            responseText = `This case is staged as ${lvl} because it has no candidate regions above the decision threshold (τ = 0.50).`;
+          } else {
+            const drivingId = drivingF.lesionNumber || drivingF.id;
+            const toothPart = drivingF.toothNumberFDI ? ` on **Tooth ${drivingF.toothNumberFDI}**` : '';
+            const drivingDepth = drivingF.cariesDepthIndicator || drivingF.depth;
+            const depthPart = drivingDepth ? ` (${drivingDepth})` : '';
+            responseText = `The application assigned **${lvl}** based on the **highest candidate stage heuristic rule**. Region **${drivingId}**${toothPart} has the highest stage among the listed regions: **${drivingF.stage || 'not recorded'}**${depthPart}. This is an algorithmic heuristic classification to assist clinical review, not a definitive clinical diagnosis.`;
+          }
         } else if (lower.includes('what does level 1') || lower.includes('explain level 1') || lower.includes('what does stage 1') || lower.includes('level 1 kya')) {
           responseText = `In this application, Level 1 represents 'Suspected Early Caries', indicating localized demineralization confined to enamel or the outer dentino-enamel junction.${caseStageNote} This is an application-defined rule-based decision-support classification from segmentation findings, not a definitive clinical diagnosis. A dentist should correlate the finding with the radiograph and clinical examination.`;
         } else if (lower.includes('what does level 2') || lower.includes('explain level 2') || lower.includes('what does stage 2') || lower.includes('level 2 kya')) {

@@ -371,6 +371,8 @@ The Clinical UI will be accessible at `http://localhost:5173`.
 | `GET` | `/api/reports/{id}/pdf` | Generates a 2-page vector clinical PDF report |
 | `GET` | `/api/reports/{id}/json`| Exports raw segmentation coordinates and metadata |
 
+> **Not implemented yet:** `backend/main.py` currently serves only the health and chat endpoints. `/api/analyze`, `/api/history` and `/api/reports` are planned. Until a model is connected, uploading a radiograph shows an error and no findings are generated.
+
 ---
 
 ## 9. Automated Testing & Verification
