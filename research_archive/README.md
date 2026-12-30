@@ -7,7 +7,6 @@ This directory houses historical research scripts, exploratory diagnostics, fore
 ```
 research_archive/
 ├── reports/
-│   ├── 1-s2.0-S0925231223003193-main.pdf            # Foundation literature reference paper
 │   └── Detailed_Capstone_Project_Progress_Report.pdf # Milestone capstone engineering report
 └── scripts/
     ├── audit_exp001_vs_exp002.py                    # Forensic comparative audit

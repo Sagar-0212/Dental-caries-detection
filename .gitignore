@@ -35,3 +35,6 @@ TRAINING_STATUS.md
 scratch/*.py
 
 .vercel
+
+# Publisher copies of papers must not be committed
+1-s2.0-*.pdf

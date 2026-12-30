@@ -21,7 +21,7 @@ Dental caries (tooth decay) is the most prevalent chronic non-communicable disea
 2. **Extreme Class Imbalance:** Caries lesions occupy less than $1\%$ of the total panoramic pixel space.
 3. **Annotation Scarcity:** Pixel-level expert annotations are labor-intensive, creating a high demand for robust semi-supervised learning (SSL).
 
-This repository implements the **Multi-Level Uncertainty-Aware (MLUA)** framework, extending it with dual BatchNorm buffer-and-parameter Exponential Moving Average (EMA) synchronization, 21-patch sliding-window reconstruction, 4-tier clinical severity staging, and an embedded context-aware Gemini reasoning assistant.
+This repository implements the **Multi-Level Uncertainty-Aware (MLUA)** framework proposed by [Wang et al. (Neurocomputing, 2023)](https://doi.org/10.1016/j.neucom.2023.03.069), extending it with dual BatchNorm buffer-and-parameter Exponential Moving Average (EMA) synchronization, 21-patch sliding-window reconstruction, 4-tier clinical severity staging, and an embedded context-aware Gemini reasoning assistant.
 
 ---
 
@@ -433,11 +433,8 @@ Confirms clean TypeScript compilation and static asset generation with zero erro
 
 This project is licensed under the [MIT License](LICENSE).
 
-```bibtex
-@article{mlua_dental_caries_2026,
-  title={Multi-Level Uncertainty-Aware Semi-Supervised Dental Caries Segmentation on Panoramic Radiographs},
-  author={Dental AI Research Team},
-  year={2026},
-  journal={Clinical Radiology & Artificial Intelligence}
-}
-```
+The method comes from this paper, which should be cited for MLUA:
+
+> X. Wang, S. Gao, K. Jiang, H. Zhang, L. Wang, F. Chen, J. Yu, and F. Yang, "Multi-level uncertainty aware learning for semi-supervised dental panoramic caries segmentation," *Neurocomputing*, vol. 540, 126208, 2023. https://doi.org/10.1016/j.neucom.2023.03.069
+
+This repository is an independent student project and is not affiliated with the paper's authors.

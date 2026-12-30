@@ -1,8 +1,8 @@
 ========================================================================================
 FINAL REVIEW PACKAGE: MASTER MANIFEST & AUDIT INVENTORY
 ========================================================================================
-Total Files Included:  59
-Total Package Size:    1,476,637,921 bytes (1.38 GB)
+Total Files Included:  58
+Total Package Size:    1,474,969,053 bytes (1.37 GB)
 Canonical Active Model:EXP-MLUA-003_E75_BEST.pth (Epoch 75, Step 9900; SHA-256: cb52ed6e...)
 Historical Exclusions: Obsolete E64 and E56 checkpoints excluded from ZIP to avoid duplicate bulk.
 Security Audit Status: ZERO secrets, ZERO API keys, ZERO .env files (Verified clean).
@@ -62,11 +62,6 @@ File:    03_EXPERIMENTS/WHY_MLUA_003.md
 Purpose: Concise 1-3 sentence architectural justifications for mentor defense
 Size:    4,021 bytes
 Source:  FINAL_REVIEW_PACKAGE/03_EXPERIMENTS/WHY_MLUA_003.md
-----------------------------------------------------------------------------------------
-File:    04_RESEARCH_PAPER/1-s2.0-S0925231223003193-main.pdf
-Purpose: Original published base research paper PDF (Neurocomputing 2023, Elsevier)
-Size:    1,668,868 bytes
-Source:  FINAL_REVIEW_PACKAGE/04_RESEARCH_PAPER/1-s2.0-S0925231223003193-main.pdf
 ----------------------------------------------------------------------------------------
 File:    04_RESEARCH_PAPER/PAPER_VS_OUR_WORK.md
 Purpose: Objective side-by-side comparison matrix and fair evaluation criteria
