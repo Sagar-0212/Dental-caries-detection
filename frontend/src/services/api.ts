@@ -73,9 +73,14 @@ export const apiService = {
     formData.append('threshold', threshold.toString());
 
     try {
-      const response = await client.post('/api/analyze', formData, {
+      const send = () => client.post('/api/analyze', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
-        timeout: 120000,
+        timeout: 45000,
+      });
+      // Retry once if the connection dropped or stalled. Nothing is stored, so a repeat is safe.
+      const response = await send().catch((err) => {
+        if (axios.isAxiosError(err) && !err.response) return send();
+        throw err;
       });
       const result: AnalysisResult = response.data;
       await caseStore.save(result);

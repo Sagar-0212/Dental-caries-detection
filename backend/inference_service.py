@@ -179,6 +179,7 @@ class InferenceService:
                     raise FileNotFoundError(self._model_path)
                 import onnxruntime as ort
 
+                ort.disable_telemetry_events()
                 options = ort.SessionOptions()
                 options.enable_cpu_mem_arena = False
                 self._session = ort.InferenceSession(
