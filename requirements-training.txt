@@ -1,0 +1,11 @@
+# Training, evaluation and model export. The API only needs requirements.txt.
+-r requirements.txt
+
+torch>=2.0.0
+torchvision>=0.15.0
+onnx>=1.16.0
+pandas>=2.0.0
+scipy>=1.10.0
+PyYAML>=6.0
+tqdm>=4.65.0
+matplotlib>=3.7.0

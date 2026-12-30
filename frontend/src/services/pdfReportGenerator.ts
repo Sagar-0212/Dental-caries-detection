@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { AnalysisResult } from '../types/api';
-import { isSampleCase, DEMO_NOTICE } from '../config';
+import { isExampleCase, EXAMPLE_NOTICE } from '../config';
 
 /**
  * Generates a clean, spacious, high-readability 2-page Medical Clinical AI PDF Report.
@@ -343,7 +343,7 @@ export async function generateClinicalPDF(analysis: AnalysisResult): Promise<Blo
   doc.setFontSize(7.5);
   doc.setTextColor(darkNavy[0], darkNavy[1], darkNavy[2]);
   doc.text('Original Panoramic Radiograph', margin, y);
-  doc.text('Binary Caries Segmentation Mask (Ground Binary)', margin + segWidth + 6, y);
+  doc.text('Binary Caries Segmentation Mask (Model Output)', margin + segWidth + 6, y);
 
   // Image A: Original
   doc.setFillColor(0, 0, 0);
@@ -423,7 +423,7 @@ export async function generateClinicalPDF(analysis: AnalysisResult): Promise<Blo
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.5);
   doc.setTextColor(slateText[0], slateText[1], slateText[2]);
-  doc.text(`Classification Criteria: ${analysis.stage.description}. Staging is algorithmically computed from segmented lesion depth and area extent.`, margin, y, { maxWidth: contentWidth });
+  doc.text(`Classification Criteria: ${analysis.stage.description} Staging is computed from region area only, not from measured depth.`, margin, y, { maxWidth: contentWidth });
 
   y += 6.5;
 
@@ -459,7 +459,7 @@ export async function generateClinicalPDF(analysis: AnalysisResult): Promise<Blo
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(darkNavy[0], darkNavy[1], darkNavy[2]);
-  doc.text('SECTION 7 — PHYSICIAN / DENTAL CLINICIAN VERIFICATION', margin, y);
+  doc.text('SECTION 6 — PHYSICIAN / DENTAL CLINICIAN VERIFICATION', margin, y);
   y += 3.5;
 
   const signBoxH = 26;
@@ -502,7 +502,7 @@ export async function generateClinicalPDF(analysis: AnalysisResult): Promise<Blo
   doc.setTextColor(lightSlate[0], lightSlate[1], lightSlate[2]);
   doc.text('Page 2 of 2 • Dental Caries Detection & Decision Support System • The AI output is intended to support, not replace, professional clinical judgment.', margin, pageHeight - 7);
 
-  if (isSampleCase(analysis.id)) {
+  if (isExampleCase(analysis.id)) {
     for (let page = 1; page <= doc.getNumberOfPages(); page++) {
       doc.setPage(page);
       doc.setFillColor(153, 27, 27);
@@ -510,7 +510,7 @@ export async function generateClinicalPDF(analysis: AnalysisResult): Promise<Blo
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(8);
       doc.setTextColor(255, 255, 255);
-      doc.text(`SAMPLE: ${DEMO_NOTICE}`, pageWidth / 2, 5.2, { align: 'center' });
+      doc.text(EXAMPLE_NOTICE, pageWidth / 2, 5.2, { align: 'center' });
     }
   }
 

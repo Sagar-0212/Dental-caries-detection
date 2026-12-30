@@ -8,7 +8,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-EE4C2C.svg)](https://pytorch.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**[Live demo](https://dental-caries-ai-omega.vercel.app)**: an interactive walkthrough of the review dashboard using illustrative sample cases. The trained model is not hosted there, so uploads are turned off.
+**[Live demo](https://dental-caries-ai-omega.vercel.app)**: upload a panoramic X-ray, or use the bundled sample, and the trained model marks suspected caries in about 10 seconds. Uploads are not stored on the server. Research project, not for medical use.
 
 > **Clinical Decision Support & Research Platform:** An end-to-end semi-supervised deep learning system for pixel-level dental caries segmentation on panoramic radiographs (Orthopantomograms / OPGs), coupled with a real-time clinical review dashboard and a context-aware Gemini AI explanation assistant.
 
@@ -222,12 +222,18 @@ MLUA/
 ├── LICENSE                                    # MIT License
 ├── README.md                                  # Main repository documentation
 ├── SECURITY.md                                # Security & vulnerability disclosure policy
-├── requirements.txt                           # Python dependencies
+├── requirements.txt                           # API dependencies
+├── requirements-training.txt                  # Training, evaluation and model export
+├── vercel.json, api/index.py                  # API deployment on Vercel
 │
 ├── backend/                                   # FastAPI Backend, NLU Engine & Gemini Assistant
 │   ├── __init__.py
 │   ├── gemini_service.py                      # Context-aware Gemini Assistant service
 │   ├── main.py                                # API route handlers & inference integration
+│   ├── inference_service.py                   # Segmentation, regions and staging with ONNX Runtime
+│   ├── export_onnx.py                         # Checkpoint to ONNX exporter
+│   ├── models/                                # E75 student network (ONNX, 46 MB)
+│   ├── test_inference.py                      # Upload endpoint and measurement tests
 │   ├── test_chat_api.py                       # 65-point automated verification suite + benchmark
 │   └── nlp/                                   # 3-Layer NLU Conversational Intelligence Module
 │       ├── __init__.py
@@ -247,14 +253,14 @@ MLUA/
 │   ├── vite.config.ts
 │   ├── public/
 │   │   ├── favicon.svg
-│   │   └── samples/                           # Reference OPG images & ground-truth masks
+│   │   └── samples/                           # Two public-domain X-rays and their model output
 │   └── src/
 │       ├── App.tsx
 │       ├── index.css
 │       ├── components/                        # UI Components (Drawer, Tables, Modals, MarkdownRenderer)
 │       ├── constants/                         # clinicalMetadata.ts (Canonical E75 Source of Truth)
 │       ├── context/                           # AIChatContext.tsx & ThemeContext.tsx
-│       ├── data/                              # mockData.ts (E75-aligned test cases)
+│       ├── data/                              # Example cases with saved model output
 │       ├── pages/                             # Clinical Review, Verification, Methodology, FAQ
 │       ├── services/                          # API client, PDF generator & fallback logic
 │       ├── types/                             # TypeScript interfaces
@@ -317,8 +323,8 @@ MLUA/
 
 ### Step 1: Clone Repository & Setup Environment
 ```bash
-git clone https://github.com/nupurmadaan04/dental-caries.git
-cd dental-caries
+git clone https://github.com/Sagar-0212/Dental-caries-detection.git
+cd Dental-caries-detection
 
 # Copy environment template
 cp .env.example .env
@@ -365,13 +371,35 @@ The Clinical UI will be accessible at `http://localhost:5173`.
 | `POST` | `/api/chat` | Multi-turn case-aware AI chat with dynamic context injection |
 | `POST` | `/api/chat/stream` | Real-time Server-Sent Events (SSE) streaming chat |
 | `POST` | `/api/chat/clear` | Purges conversation history and resets session state |
-| `POST` | `/api/analyze` | Executes MLUA inference on uploaded panoramic X-rays |
-| `GET` | `/api/history` | Retrieves patient radiograph analysis records |
-| `GET` | `/api/history/{id}` | Retrieves detailed findings for a specific analysis |
-| `GET` | `/api/reports/{id}/pdf` | Generates a 2-page vector clinical PDF report |
-| `GET` | `/api/reports/{id}/json`| Exports raw segmentation coordinates and metadata |
+| `POST` | `/api/analyze` | Segments an uploaded panoramic X-ray (`file`, optional `threshold`; up to 4 MB) |
 
-> **Not implemented yet:** `backend/main.py` currently serves only the health and chat endpoints. `/api/analyze`, `/api/history` and `/api/reports` are planned. Until a model is connected, uploading a radiograph shows an error and no findings are generated.
+The server stores no images or results. Case history, clinician reviews, and PDF and JSON exports are handled in the browser.
+
+### Hosted model
+
+The API runs the E75 student network with ONNX Runtime on a CPU, so it does not need PyTorch. `backend/export_onnx.py` creates the file from the training checkpoint. On 12 test X-rays, the exported model and the PyTorch model agreed to within 0.003 in predicted probability.
+
+```bash
+pip install -r requirements-training.txt
+python -m backend.export_onnx path/to/EXP-MLUA-003_E75_BEST.pth
+```
+
+Severity levels and tooth numbers are simple rules based on the area and position of each region. They are not predicted by the network.
+
+### Deployment
+
+The API and the dashboard are two Vercel projects. The dashboard forwards `/api/*` to the API (see `frontend/vercel.json`).
+
+```bash
+vercel deploy --prod                  # API, from the repository root
+vercel deploy --prod --cwd frontend   # dashboard
+```
+
+Set `GEMINI_API_KEY` in the API project to use Gemini. Without it, the assistant uses built-in answers.
+
+### Example images
+
+Both come from Wikimedia Commons: [PAN TEETH.jpg](https://commons.wikimedia.org/wiki/File:PAN_TEETH.jpg) by Timpo (public domain) and [Pano-GH21101912.jpg](https://commons.wikimedia.org/wiki/File:Pano-GH21101912.jpg) by Fastsmiles (CC0).
 
 ---
 
@@ -380,8 +408,8 @@ The Clinical UI will be accessible at `http://localhost:5173`.
 Run the comprehensive 65-point test suite covering metric alignment, NLU intent and emotion routing, multi-turn conversation flow, bilingual topic preservation, safety guard enforcement, and model immutability:
 
 ```bash
-# Run complete 65-point test suite
-pytest backend/test_chat_api.py -v
+# Assistant tests (65) and upload tests (10)
+pytest backend/test_chat_api.py backend/test_inference.py -v
 ```
 
 ### Production Build Verification

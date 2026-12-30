@@ -31,7 +31,7 @@ import { AnalysisResult, ClinicalReviewData } from '../types/api';
 import { ImageLightboxModal } from '../components/ImageLightboxModal';
 import { useAIChat } from '../context/AIChatContext';
 import { MODEL_BENCHMARK_METRICS } from '../constants/clinicalMetadata';
-import { isSampleCase } from '../config';
+import { EXAMPLE_NOTICE, isExampleCase } from '../config';
 
 export const AnalysisResultPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -136,7 +136,7 @@ export const AnalysisResultPage: React.FC = () => {
       verifiedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
     };
 
-    await apiService.saveClinicalReview(analysis.id, reviewPayload);
+    setAnalysis(await apiService.saveClinicalReview(analysis.id, reviewPayload));
     setIsSavingReview(false);
     setReviewSavedSuccess(true);
   };
@@ -167,6 +167,7 @@ export const AnalysisResultPage: React.FC = () => {
     );
   }
 
+  const imageAspect = analysis.imageWidth && analysis.imageHeight ? `${analysis.imageWidth} / ${analysis.imageHeight}` : '2 / 1';
   const stageLevelStr = (analysis.stage?.level || '').toLowerCase();
   const overallStr = (analysis.overallFinding || '').toLowerCase();
   const isNoCaries = analysis.summary.totalLesions === 0 || stageLevelStr.includes('0') || overallStr.includes('no caries');
@@ -258,6 +259,10 @@ export const AnalysisResultPage: React.FC = () => {
         </div>
       </div>
 
+      {isExampleCase(analysis.id) && (
+        <p className="text-xs text-slate-500 dark:text-slate-400">{EXAMPLE_NOTICE}</p>
+      )}
+
       {/* Dynamic Stage Assessment Banner */}
       <div className={`p-5 sm:p-6 rounded-2xl border-2 ${stageTheme.borderClass} bg-white dark:bg-[#080e1a] relative shadow-md space-y-4`}>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -268,7 +273,7 @@ export const AnalysisResultPage: React.FC = () => {
             <div className="flex items-center gap-3">
               <span className={`w-4 h-4 rounded-full ${stageTheme.dotClass} shrink-0`}></span>
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                {analysis.overallFinding || 'SUSPECTED EARLY CARIES'}
+                {analysis.overallFinding}
               </h2>
             </div>
           </div>
@@ -385,9 +390,9 @@ export const AnalysisResultPage: React.FC = () => {
         <div className="flex items-center gap-2 font-mono text-[11px] bg-white/80 dark:bg-[#080d1a]/80 px-3 py-1.5 rounded-xl border border-cyan-200 dark:border-cyan-500/30 shrink-0">
           <Cpu className="w-3.5 h-3.5 text-cyan-500" />
           <span className="text-slate-500 dark:text-slate-400">Model:</span>
-          <span className="font-semibold text-slate-800 dark:text-slate-200">{isSampleCase(analysis.id) ? 'Not run (illustrative sample)' : MODEL_BENCHMARK_METRICS.checkpoint}</span>
+          <span className="font-semibold text-slate-800 dark:text-slate-200">{MODEL_BENCHMARK_METRICS.checkpoint}</span>
           <span className="text-slate-400">&bull;</span>
-          <span className="text-cyan-600 dark:text-cyan-400 font-semibold">{MODEL_BENCHMARK_METRICS.operatingThresholdStr}</span>
+          <span className="text-cyan-600 dark:text-cyan-400 font-semibold">τ = {(analysis.threshold ?? 0.5).toFixed(2)}</span>
         </div>
       </div>
 
@@ -397,7 +402,7 @@ export const AnalysisResultPage: React.FC = () => {
       {activeTab === 'clinical' && (
         <div className="space-y-6 animate-fade-in">
           {/* 3 Side-by-Side Image Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
             {/* Panel 1: Original Radiograph */}
             <div
               onClick={() => setSelectedImagePanel('original')}
@@ -426,7 +431,8 @@ export const AnalysisResultPage: React.FC = () => {
               {/* Image Frame */}
               <div
                 onClick={() => setSelectedImagePanel('original')}
-                className="relative rounded-xl overflow-hidden bg-black border border-slate-200 dark:border-slate-800 aspect-[16/10] flex items-center justify-center cursor-pointer group"
+                style={{ aspectRatio: imageAspect }}
+                className="relative rounded-xl overflow-hidden bg-black border border-slate-200 dark:border-slate-800 flex items-center justify-center cursor-pointer group"
               >
                 <img
                   src={analysis.originalImageUrl}
@@ -481,12 +487,13 @@ export const AnalysisResultPage: React.FC = () => {
               {/* Image Frame with Cyan Overlay & L1, L2, L3 Region Tags */}
               <div
                 onClick={() => setSelectedImagePanel('overlay')}
-                className="relative rounded-xl overflow-hidden bg-black border border-slate-200 dark:border-slate-800 aspect-[16/10] flex items-center justify-center cursor-pointer group"
+                style={{ aspectRatio: imageAspect }}
+                className="relative rounded-xl overflow-hidden bg-black border border-slate-200 dark:border-slate-800 flex items-center justify-center cursor-pointer group"
               >
                 <img
                   src={analysis.segmentationOverlayUrl || analysis.originalImageUrl}
                   alt="Radiograph with AI Overlay"
-                  className="w-full h-full object-contain group-hover:scale-105 transition duration-200"
+                  className="w-full h-full object-contain"
                 />
 
                 {/* Real L1, L2, L3... Lesion Region Overlays and Badges */}
@@ -497,8 +504,8 @@ export const AnalysisResultPage: React.FC = () => {
                       const [origX, origY, origW, origH] = f.bbox;
                       const leftPct = (origX / 600) * 100;
                       const topPct = (origY / 300) * 100;
-                      const widthPct = Math.max(6, (origW / 600) * 100);
-                      const heightPct = Math.max(6, (origH / 300) * 100);
+                      const widthPct = Math.max(1.5, (origW / 600) * 100);
+                      const heightPct = Math.max(1.5, (origH / 300) * 100);
                       const label = f.lesionNumber || `L${idx + 1}`;
 
                       return (
@@ -572,10 +579,11 @@ export const AnalysisResultPage: React.FC = () => {
               {/* Image Frame with Binary Mask */}
               <div
                 onClick={() => setSelectedImagePanel('binary')}
-                className="relative rounded-xl overflow-hidden bg-black border border-slate-200 dark:border-slate-800 aspect-[16/10] flex items-center justify-center cursor-pointer group"
+                style={{ aspectRatio: imageAspect }}
+                className="relative rounded-xl overflow-hidden bg-black border border-slate-200 dark:border-slate-800 flex items-center justify-center cursor-pointer group"
               >
                 <img
-                  src={analysis.binaryMaskUrl || '/samples/opg_mask.png'}
+                  src={analysis.binaryMaskUrl}
                   alt="Segmentation Boundary Mask"
                   className="w-full h-full object-contain bg-black group-hover:scale-105 transition duration-200"
                 />
@@ -598,7 +606,7 @@ export const AnalysisResultPage: React.FC = () => {
           </div>
 
           {/* 6 Bottom Metric Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
             {/* 1. Candidate Sites */}
             <div className="p-4 rounded-2xl bg-white dark:bg-[#0b1324] border border-slate-200 dark:border-[#1b2b4d] space-y-1 shadow-sm">
               <div className="flex items-center justify-between">
@@ -661,9 +669,9 @@ export const AnalysisResultPage: React.FC = () => {
                 <Clock className="w-3.5 h-3.5 text-slate-400" />
               </div>
               <div className="text-xl font-bold font-mono text-slate-900 dark:text-white">
-                4.97 s
+                {(analysis.inferenceTimeMs / 1000).toFixed(2)} s
               </div>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400 block">FastAPI response</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 block">Model processing time</span>
             </div>
 
             {/* 6. Medical Report */}
@@ -729,10 +737,10 @@ export const AnalysisResultPage: React.FC = () => {
                           {lesion.lesionNumber || lesion.id}
                         </td>
                         <td className="py-3.5 px-5 text-slate-800 dark:text-slate-200 font-medium">
-                          {lesion.location || 'Middle-Left'}
+                          {lesion.location}
                         </td>
                         <td className="py-3.5 px-5 font-mono text-slate-700 dark:text-slate-300">
-                          {lesion.areaPercent ? `${lesion.areaPercent.toFixed(2)}% of image area (${lesion.pixelArea} px)` : '0.01% of image area (33 px)'}
+                          {`${lesion.areaPercent.toFixed(3)}% of image area (${lesion.pixelArea} px)`}
                         </td>
                         <td className="py-3.5 px-5">
                           {isL3 ? (
@@ -768,7 +776,7 @@ export const AnalysisResultPage: React.FC = () => {
                 <span>AI Clinical Staging & Pixel Area Criteria</span>
               </div>
               <span className="text-[10px] font-mono text-slate-500 dark:text-slate-400">
-                Operating Threshold &tau; = 0.50
+                Areas on a 1200 &times; 600 grid &bull; Operating Threshold &tau; = {(analysis.threshold ?? 0.5).toFixed(2)}
               </span>
             </div>
 
@@ -794,7 +802,7 @@ export const AnalysisResultPage: React.FC = () => {
                   <span>Level 1 (Early Caries)</span>
                 </div>
                 <div className="font-mono text-[11px] text-slate-700 dark:text-slate-300 font-semibold">
-                  20&ndash;250 px &bull; &lt; 0.80% Area
+                  12&ndash;250 px &bull; &lt; 0.80% Area
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
                   Enamel demineralization (E1/E2) or outer EDJ margin. Non-cavitated.
@@ -808,7 +816,7 @@ export const AnalysisResultPage: React.FC = () => {
                   <span>Level 2 (Moderate Caries)</span>
                 </div>
                 <div className="font-mono text-[11px] text-slate-700 dark:text-slate-300 font-semibold">
-                  250&ndash;600 px &bull; 0.80%&ndash;1.80% Area
+                  250&ndash;600 px or 0.80%&ndash;1.80% Area
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
                   Dentin penetration (D1/D2). Definite radiolucent cavity zone.
@@ -822,7 +830,7 @@ export const AnalysisResultPage: React.FC = () => {
                   <span>Level 3 (Extensive Caries)</span>
                 </div>
                 <div className="font-mono text-[11px] text-slate-700 dark:text-slate-300 font-semibold">
-                  &gt; 600 px &bull; &gt; 1.80% Area
+                  &ge; 600 px or &ge; 1.80% Area
                 </div>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
                   Deep dentinal cavitation (D3) approaching or involving pulp chamber.
@@ -1001,7 +1009,7 @@ export const AnalysisResultPage: React.FC = () => {
               {/* Submit */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Clinical review will be permanently attached to this analysis case.
+                  The review is saved with this case in this browser.
                 </span>
 
                 <button

@@ -7,21 +7,19 @@ import {
   ClinicalReviewData,
   AssistantMessage
 } from '../types/api';
-import { SAMPLE_ANALYSES, MOCK_HISTORY, MOCK_REPORTS } from '../data/mockData';
+import { EXAMPLE_CASES } from '../data/exampleCases';
+import { caseStore } from './caseStore';
+import { prepareUpload } from './imageUpload';
 import { generateClinicalPDF } from './pdfReportGenerator';
-import { IS_PUBLIC_DEMO, DEMO_NOTICE, isSampleCase } from '../config';
+import { EXAMPLE_NOTICE, isExampleCase } from '../config';
 
-const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || 'http://localhost:8000';
+// Same origin by default: Vite proxies /api in development and Vercel rewrites it in production.
+const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || '';
 
 const client = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 30000, // the hosted API may need a cold start
 });
-
-// The public demo has no backend: fail fast instead of calling localhost from a visitor's browser.
-if (IS_PUBLIC_DEMO) {
-  client.interceptors.request.use(() => Promise.reject(new Error('No backend in public demo')));
-}
 
 // Emotional Tone Detector for AI Assistant
 export function detectEmotionalTone(message: string): 'anxious' | 'worried' | 'confused' | 'scared' | 'frustrated' | 'neutral' | 'reassured' {
@@ -34,13 +32,12 @@ export function detectEmotionalTone(message: string): 'anxious' | 'worried' | 'c
   return 'neutral';
 }
 
-// In-memory runtime cache for instant access
-const runtimeAnalysesCache = new Map<string, AnalysisResult>();
-
-// Initialize runtime cache with sample analyses
-Object.entries(SAMPLE_ANALYSES).forEach(([key, val]) => {
-  runtimeAnalysesCache.set(key, val);
-});
+/** The user's own cases first, then the bundled examples. */
+async function listCases(): Promise<AnalysisResult[]> {
+  const saved = await caseStore.list();
+  const reviewedExamples = new Set(saved.map((item) => item.id));
+  return [...saved, ...Object.values(EXAMPLE_CASES).filter((item) => !reviewedExamples.has(item.id))];
+}
 
 export const apiService = {
   async getHealth(): Promise<HealthStatus> {
@@ -51,15 +48,17 @@ export const apiService = {
         isLiveBackend: true,
         serviceName: 'Dental Caries Clinical AI Service',
         version: response.data?.version || '2.4.0',
-        device: response.data?.device || 'CUDA GPU',
+        device: response.data?.device || 'CPU',
+        geminiConfigured: Boolean(response.data?.gemini_assistant?.configured),
       };
     } catch {
       return {
         status: 'OFFLINE',
         isLiveBackend: false,
-        serviceName: 'Dental Caries Clinical AI Service (Standalone)',
+        serviceName: 'Dental Caries Clinical AI Service',
         version: '2.4.0',
-        device: 'Local Clinician Station',
+        device: undefined,
+        geminiConfigured: false,
       };
     }
   },
@@ -70,7 +69,7 @@ export const apiService = {
    */
   async analyzeRadiograph(file: File, threshold: number = 0.5): Promise<AnalysisResult> {
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', await prepareUpload(file));
     formData.append('threshold', threshold.toString());
 
     try {
@@ -79,64 +78,61 @@ export const apiService = {
         timeout: 120000,
       });
       const result: AnalysisResult = response.data;
-      runtimeAnalysesCache.set(result.id, result);
+      await caseStore.save(result);
       return result;
     } catch (err) {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      const detail = axios.isAxiosError(err) ? err.response?.data?.detail : undefined;
+      if (typeof detail === 'string') throw new Error(detail);
       if (status === undefined || status === 404) {
-        throw new Error('No segmentation model is connected, so this radiograph was not analyzed and no result was generated.');
+        throw new Error('The analysis service could not be reached, so no result was generated. Please try again.');
       }
       throw new Error(`The analysis service returned an error (${status}). No result was generated.`);
     }
   },
 
   async getAnalysis(id: string): Promise<AnalysisResult> {
-    try {
-      const response = await client.get(`/api/history/${id}`);
-      return response.data;
-    } catch {
-      const cached = runtimeAnalysesCache.get(id);
-      if (cached) return cached;
-      throw new Error(`Case ${id} was not found.`);
-    }
+    const found = (await caseStore.get(id)) ?? EXAMPLE_CASES[id];
+    if (!found) throw new Error(`Case ${id} was not found.`);
+    return found;
   },
 
   async getHistory(): Promise<HistoryItem[]> {
-    try {
-      const response = await client.get('/api/history');
-      return response.data;
-    } catch {
-      return MOCK_HISTORY;
-    }
+    return (await listCases()).map((item) => ({
+      id: item.id,
+      timestamp: item.timestamp,
+      filename: item.filename,
+      patientId: item.patientPseudoId ?? '',
+      overallFinding: item.overallFinding,
+      stageLevel: item.stage.level,
+      lesionCount: item.summary.totalLesions,
+      affectedAreaPercent: item.summary.affectedAreaPercent,
+      meanConfidence: item.summary.meanConfidence,
+      isReviewed: Boolean(item.clinicalReview?.isVerified),
+      status: 'COMPLETED',
+    }));
   },
 
   async getReports(): Promise<ReportItem[]> {
-    try {
-      const response = await client.get('/api/reports');
-      return response.data;
-    } catch {
-      return MOCK_REPORTS;
-    }
+    return (await listCases()).map((item) => ({
+      id: `REP-${item.id}`,
+      analysisId: item.id,
+      timestamp: item.timestamp,
+      patientPseudoId: item.patientPseudoId ?? '',
+      filename: item.filename,
+      overallFinding: item.overallFinding,
+      stageLevel: item.stage.level,
+      lesionCount: item.summary.totalLesions,
+      affectedAreaPercent: item.summary.affectedAreaPercent,
+      reviewStatus: item.clinicalReview?.isVerified ? 'Clinically Verified' : 'Pending Review',
+    }));
   },
 
-  async saveClinicalReview(analysisId: string, reviewData: ClinicalReviewData): Promise<boolean> {
-    try {
-      await client.post(`/api/history/${analysisId}/review`, reviewData);
-      return true;
-    } catch {
-      const updatedReview = {
-        ...reviewData,
-        isVerified: true,
-        verifiedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
-      };
-
-      // Without a backend the review is kept for this browser session only.
-      const current = runtimeAnalysesCache.get(analysisId);
-      if (!current) return false;
-      current.clinicalReview = updatedReview;
-
-      return true;
-    }
+  /** Reviews are kept in this browser with the case. */
+  async saveClinicalReview(analysisId: string, reviewData: ClinicalReviewData): Promise<AnalysisResult> {
+    const reviewed = { ...(await this.getAnalysis(analysisId)), clinicalReview: reviewData };
+    await caseStore.save(reviewed);
+    return reviewed;
   },
 
   /**
@@ -144,18 +140,8 @@ export const apiService = {
    */
   async downloadClinicalReport(analysisId: string, customFilename?: string): Promise<void> {
     const filename = customFilename || `dental_caries_clinical_report_${analysisId}.pdf`;
-    try {
-      const response = await client.get(`/api/reports/${analysisId}/pdf`, {
-        responseType: 'blob',
-      });
-      const blob = new Blob([response.data], { type: 'application/pdf' });
-      this.triggerFileDownload(blob, filename);
-    } catch {
-      // Client-side high-fidelity PDF generation matching reference report
-      const analysis = await this.getAnalysis(analysisId);
-      const pdfBlob = await generateClinicalPDF(analysis);
-      this.triggerFileDownload(pdfBlob, filename);
-    }
+    const pdfBlob = await generateClinicalPDF(await this.getAnalysis(analysisId));
+    this.triggerFileDownload(pdfBlob, filename);
   },
 
   /**
@@ -163,22 +149,13 @@ export const apiService = {
    */
   async downloadAnalysisJSON(analysisId: string, customFilename?: string): Promise<void> {
     const filename = customFilename || `dental_caries_analysis_${analysisId}.json`;
-    try {
-      const response = await client.get(`/api/reports/${analysisId}/json`, {
-        responseType: 'blob',
-      });
-      const blob = new Blob([response.data], { type: 'application/json' });
-      this.triggerFileDownload(blob, filename);
-    } catch {
-      const analysis = await this.getAnalysis(analysisId);
-      const jsonString = JSON.stringify(
-        isSampleCase(analysisId) ? { notice: DEMO_NOTICE, ...analysis } : analysis,
-        null,
-        2
-      );
-      const blob = new Blob([jsonString], { type: 'application/json' });
-      this.triggerFileDownload(blob, filename);
-    }
+    const analysis = await this.getAnalysis(analysisId);
+    const jsonString = JSON.stringify(
+      isExampleCase(analysisId) ? { notice: EXAMPLE_NOTICE, ...analysis } : analysis,
+      null,
+      2
+    );
+    this.triggerFileDownload(new Blob([jsonString], { type: 'application/json' }), filename);
   },
 
   triggerFileDownload(blob: Blob, filename: string): void {

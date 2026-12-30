@@ -33,3 +33,5 @@ TRAINING_STATUS.md
 .pytest_cache/
 *.log
 scratch/*.py
+
+.vercel

@@ -1,7 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "buildCommand": "tsc && VITE_PUBLIC_DEMO=true vite build",
+  "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "https://dental-caries-api.vercel.app/api/$1" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
 }

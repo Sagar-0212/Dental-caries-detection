@@ -1,0 +1,11 @@
+# Only the API is deployed from the repository root.
+/*
+!/api
+!/backend
+!/requirements.txt
+!/vercel.json
+!/.python-version
+.env
+__pycache__
+backend/test_*.py
+backend/export_onnx.py

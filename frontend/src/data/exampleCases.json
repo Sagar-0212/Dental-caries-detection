@@ -1,0 +1,298 @@
+{
+  "EXAMPLE-01": {
+    "id": "EXAMPLE-01",
+    "timestamp": "2026-12-30 18:57:25",
+    "filename": "sample-1.jpg",
+    "patientPseudoId": "EXAMPLE-01",
+    "imageWidth": 1200,
+    "imageHeight": 656,
+    "originalImageUrl": "/samples/sample-1-view.jpg",
+    "segmentationOverlayUrl": "/samples/sample-1-overlay.jpg",
+    "binaryMaskUrl": "/samples/sample-1-mask.png",
+    "overallFinding": "SUSPECTED MODERATE CARIES",
+    "stage": {
+      "level": "Level 2",
+      "title": "Moderate Caries",
+      "description": "A medium-sized candidate region, or a moderate total area, was flagged.",
+      "color": "orange"
+    },
+    "summary": {
+      "totalAreaPx": 1066,
+      "affectedAreaPercent": 0.148,
+      "totalLesions": 5,
+      "meanConfidence": 0.66,
+      "highestConfidence": 0.79,
+      "regionsRequiringReview": 5
+    },
+    "findings": [
+      {
+        "id": "L1",
+        "lesionNumber": "L1",
+        "toothNumberFDI": "21-24",
+        "location": "Upper Left",
+        "depth": "Dentin (D1/D2)",
+        "confidence": 0.79,
+        "pixelArea": 423,
+        "areaPercent": 0.059,
+        "stage": "Stage 2",
+        "bbox": [
+          342.5,
+          60.8,
+          9.5,
+          14.6
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L2",
+        "lesionNumber": "L2",
+        "toothNumberFDI": "45-46",
+        "location": "Lower Right",
+        "depth": "Dentin (D1/D2)",
+        "confidence": 0.66,
+        "pixelArea": 361,
+        "areaPercent": 0.05,
+        "stage": "Stage 2",
+        "bbox": [
+          190.5,
+          192.1,
+          11.0,
+          11.4
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L3",
+        "lesionNumber": "L3",
+        "toothNumberFDI": "27-28",
+        "location": "Upper Left",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.79,
+        "pixelArea": 230,
+        "areaPercent": 0.032,
+        "stage": "Stage 1",
+        "bbox": [
+          524.5,
+          63.6,
+          7.0,
+          10.5
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L4",
+        "lesionNumber": "L4",
+        "toothNumberFDI": "35-36",
+        "location": "Lower Left",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.52,
+        "pixelArea": 30,
+        "areaPercent": 0.004,
+        "stage": "Stage 1",
+        "bbox": [
+          402.0,
+          152.3,
+          4.5,
+          2.3
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L5",
+        "lesionNumber": "L5",
+        "toothNumberFDI": "35-36",
+        "location": "Lower Left",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.52,
+        "pixelArea": 22,
+        "areaPercent": 0.003,
+        "stage": "Stage 1",
+        "bbox": [
+          398.5,
+          206.2,
+          2.5,
+          2.3
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      }
+    ],
+    "threshold": 0.5,
+    "clinicalRecommendation": "Clinical restorative correlation is recommended.",
+    "inferenceTimeMs": 2907
+  },
+  "EXAMPLE-02": {
+    "id": "EXAMPLE-02",
+    "timestamp": "2026-12-30 18:57:28",
+    "filename": "sample-2.jpg",
+    "patientPseudoId": "EXAMPLE-02",
+    "imageWidth": 1200,
+    "imageHeight": 603,
+    "originalImageUrl": "/samples/sample-2-view.jpg",
+    "segmentationOverlayUrl": "/samples/sample-2-overlay.jpg",
+    "binaryMaskUrl": "/samples/sample-2-mask.png",
+    "overallFinding": "SUSPECTED MODERATE CARIES",
+    "stage": {
+      "level": "Level 2",
+      "title": "Moderate Caries",
+      "description": "A medium-sized candidate region, or a moderate total area, was flagged.",
+      "color": "orange"
+    },
+    "summary": {
+      "totalAreaPx": 1054,
+      "affectedAreaPercent": 0.146,
+      "totalLesions": 8,
+      "meanConfidence": 0.54,
+      "highestConfidence": 0.65,
+      "regionsRequiringReview": 8
+    },
+    "findings": [
+      {
+        "id": "L1",
+        "lesionNumber": "L1",
+        "toothNumberFDI": "45-46",
+        "location": "Lower Right",
+        "depth": "Dentin (D1/D2)",
+        "confidence": 0.51,
+        "pixelArea": 444,
+        "areaPercent": 0.062,
+        "stage": "Stage 2",
+        "bbox": [
+          174.5,
+          156.7,
+          14.5,
+          13.4
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L2",
+        "lesionNumber": "L2",
+        "toothNumberFDI": "45-46",
+        "location": "Lower Right",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.53,
+        "pixelArea": 203,
+        "areaPercent": 0.028,
+        "stage": "Stage 1",
+        "bbox": [
+          192.0,
+          161.2,
+          10.5,
+          9.0
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L3",
+        "lesionNumber": "L3",
+        "toothNumberFDI": "37-38",
+        "location": "Lower Left",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.53,
+        "pixelArea": 118,
+        "areaPercent": 0.016,
+        "stage": "Stage 1",
+        "bbox": [
+          489.5,
+          240.3,
+          7.5,
+          5.5
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L4",
+        "lesionNumber": "L4",
+        "toothNumberFDI": "45-46",
+        "location": "Lower Right",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.51,
+        "pixelArea": 77,
+        "areaPercent": 0.011,
+        "stage": "Stage 1",
+        "bbox": [
+          191.5,
+          172.6,
+          10.0,
+          4.0
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L5",
+        "lesionNumber": "L5",
+        "toothNumberFDI": "37-38",
+        "location": "Lower Left",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.6,
+        "pixelArea": 77,
+        "areaPercent": 0.011,
+        "stage": "Stage 1",
+        "bbox": [
+          525.0,
+          224.9,
+          10.0,
+          3.0
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L6",
+        "lesionNumber": "L6",
+        "toothNumberFDI": "31-34",
+        "location": "Lower Left",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.5,
+        "pixelArea": 72,
+        "areaPercent": 0.01,
+        "stage": "Stage 1",
+        "bbox": [
+          301.5,
+          237.8,
+          6.0,
+          4.5
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L7",
+        "lesionNumber": "L7",
+        "toothNumberFDI": "45-46",
+        "location": "Lower Right",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.5,
+        "pixelArea": 40,
+        "areaPercent": 0.006,
+        "stage": "Stage 1",
+        "bbox": [
+          173.5,
+          154.2,
+          4.0,
+          4.5
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      },
+      {
+        "id": "L8",
+        "lesionNumber": "L8",
+        "toothNumberFDI": "11-14",
+        "location": "Upper Right",
+        "depth": "Enamel (E1/E2)",
+        "confidence": 0.65,
+        "pixelArea": 23,
+        "areaPercent": 0.003,
+        "stage": "Stage 1",
+        "bbox": [
+          271.5,
+          127.4,
+          2.5,
+          3.0
+        ],
+        "clinicalRecommendation": "Targeted clinical examination and visual-tactile assessment."
+      }
+    ],
+    "threshold": 0.5,
+    "clinicalRecommendation": "Clinical restorative correlation is recommended.",
+    "inferenceTimeMs": 2227
+  }
+}

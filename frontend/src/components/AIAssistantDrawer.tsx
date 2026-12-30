@@ -17,7 +17,6 @@ import { apiService, detectEmotionalTone } from '../services/api';
 import { AssistantMessage, AnalysisResult } from '../types/api';
 import { useAIChat, ExplanationMode } from '../context/AIChatContext';
 import { MarkdownRenderer } from './MarkdownRenderer';
-import { IS_PUBLIC_DEMO, isSampleCase } from '../config';
 
 interface AIAssistantDrawerProps {
   isOpen?: boolean;
@@ -50,14 +49,13 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
     {
       id: 'welcome',
       sender: 'assistant',
-      text: IS_PUBLIC_DEMO
-        ? 'Hello. In this public demo I answer from prepared responses rather than live Gemini. Ask about the sample case, the MLUA method, validation metrics, or model limitations.'
-        : 'Hello. I am your Gemini-powered Dental AI Assistant. I can explain radiographic findings, MLUA segmentation masks, validation metrics, and model limitations. How can I assist you today?',
+      text: 'Hello. I am your Dental AI Assistant. I can explain radiographic findings, MLUA segmentation masks, validation metrics, and model limitations. How can I assist you today?',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [usesGemini, setUsesGemini] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -69,6 +67,10 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
       scrollToBottom();
     }
   }, [messages, isOpen]);
+
+  useEffect(() => {
+    if (isOpen) apiService.getHealth().then((health) => setUsesGemini(Boolean(health.geminiConfigured)));
+  }, [isOpen]);
 
   // Handle pending prompt passed from other UI components
   useEffect(() => {
@@ -85,7 +87,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
         id: `welcome-${Date.now()}`,
         sender: 'assistant',
         text: currentCase?.findings && currentCase.findings.length > 0
-          ? `I am ready to explain the findings from the current analyzed case. ${isSampleCase(currentCase.id) ? 'This illustrative sample shows' : 'The MLUA model identified'} ${currentCase.findings.length} suspected caries candidate(s). What would you like me to explain?`
+          ? `I am ready to explain the findings from the current analyzed case. The MLUA model identified ${currentCase.findings.length} suspected caries candidate(s). What would you like me to explain?`
           : 'Hello. I am your Dental AI Assistant. You can ask me general questions about the MLUA model, validation metrics, or upload an X-ray to interpret specific findings.',
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       },
@@ -181,7 +183,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-1.5">
                 Dental AI Assistant
                 <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 font-medium">
-                  {IS_PUBLIC_DEMO ? 'Prepared answers' : <>Gemini &bull; MLUA</>}
+                  {usesGemini ? <>Gemini &bull; MLUA</> : 'Built-in answers'}
                 </span>
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -297,7 +299,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
               <div className="w-7 h-7 rounded-lg bg-cyan-100 dark:bg-cyan-900/40 flex items-center justify-center text-cyan-500 animate-pulse">
                 <Bot className="w-4 h-4" />
               </div>
-              <span className="animate-pulse">{IS_PUBLIC_DEMO ? 'Finding an answer...' : 'Consulting Gemini & MLUA Case Knowledge...'}</span>
+              <span className="animate-pulse">Finding an answer...</span>
             </div>
           )}
 

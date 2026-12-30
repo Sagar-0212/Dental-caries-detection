@@ -133,7 +133,7 @@ export const ImageLightboxModal: React.FC<LightboxProps> = ({
             {activeLayer === 'binary' ? (
               <div className="relative max-w-full max-h-[72vh] flex items-center justify-center bg-black">
                 <img
-                  src={binaryMaskUrl || '/samples/opg_mask.png'}
+                  src={binaryMaskUrl}
                   alt="Binary Segmentation Mask"
                   className="max-h-[70vh] w-auto object-contain bg-black"
                 />
@@ -144,7 +144,7 @@ export const ImageLightboxModal: React.FC<LightboxProps> = ({
             ) : activeLayer === 'original' ? (
               <div className="relative max-w-full max-h-[72vh] flex items-center justify-center bg-black">
                 <img
-                  src={originalUrl || '/samples/opg_sample.png'}
+                  src={originalUrl}
                   alt="Original Panoramic Radiograph"
                   className="max-h-[70vh] w-auto object-contain"
                 />
@@ -155,7 +155,7 @@ export const ImageLightboxModal: React.FC<LightboxProps> = ({
             ) : (
               <div className="relative max-w-full max-h-[72vh] flex items-center justify-center bg-black">
                 <img
-                  src={overlayUrl || originalUrl || '/samples/opg_sample.png'}
+                  src={overlayUrl || originalUrl}
                   alt="Radiograph with AI Overlay"
                   className="max-h-[70vh] w-auto object-contain"
                 />
@@ -172,8 +172,8 @@ export const ImageLightboxModal: React.FC<LightboxProps> = ({
                         style={{
                           left: `${(origX / 600) * 100}%`,
                           top: `${(origY / 300) * 100}%`,
-                          width: `${Math.max(6, (origW / 600) * 100)}%`,
-                          height: `${Math.max(6, (origH / 300) * 100)}%`,
+                          width: `${Math.max(1.5, (origW / 600) * 100)}%`,
+                          height: `${Math.max(1.5, (origH / 300) * 100)}%`,
                         }}
                       >
                         <span className="text-[9px] font-black font-mono bg-cyan-400 text-slate-950 px-1 rounded-sm w-fit -mt-4 shadow-sm">

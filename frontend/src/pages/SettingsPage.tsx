@@ -24,11 +24,10 @@ export const SettingsPage: React.FC = () => {
     parseFloat(localStorage.getItem('dental_caries_threshold') || '0.50')
   );
   const [health, setHealth] = useState<HealthStatus>({
-    status: 'ONLINE',
-    isLiveBackend: true,
+    status: 'OFFLINE',
+    isLiveBackend: false,
     serviceName: 'Dental Caries Clinical AI Service',
     version: '2.4.0',
-    device: 'Local Station',
   });
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -84,7 +83,7 @@ export const SettingsPage: React.FC = () => {
                 }`}
               />
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                {health.status === 'ONLINE' ? 'ONLINE / CONNECTED' : 'NOT CONNECTED'}
+                {health.status === 'ONLINE' ? 'ONLINE / CONNECTED' : 'CHECKING / NOT CONNECTED'}
               </span>
             </div>
           </div>

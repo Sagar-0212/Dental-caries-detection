@@ -8,7 +8,7 @@ import json
 import logging
 import asyncio
 from typing import Optional, Dict, Any
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
@@ -18,6 +18,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from backend.gemini_service import gemini_service
+from backend.inference_service import InvalidRadiograph, inference_service
 
 logging.basicConfig(
     level=logging.INFO,
@@ -35,7 +36,6 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -50,6 +50,9 @@ class ChatRequest(BaseModel):
 class ClearSessionRequest(BaseModel):
     session_id: str
 
+# Serverless hosts such as Vercel reject bodies above 4.5 MB before they reach this code
+MAX_UPLOAD_BYTES = 4_400_000
+
 @app.get("/api/health")
 @app.get("/api/chat/health")
 async def health_check():
@@ -63,6 +66,8 @@ async def health_check():
         "selected_epoch": 75,
         "completed_training_epochs": 78,
         "production_threshold": 0.50,
+        "checkpoint_available": inference_service.is_available(),
+        "device": "CPU",
         "gemini_assistant": {
             "configured": has_api_key,
             "model": os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
@@ -70,6 +75,25 @@ async def health_check():
             "status": "READY" if has_api_key else "STANDBY (Set GEMINI_API_KEY in server .env)"
         }
     }
+
+@app.post("/api/analyze")
+def analyze_endpoint(file: UploadFile = File(...), threshold: float = Form(0.50, ge=0.05, le=0.95)):
+    """
+    Segments an uploaded panoramic radiograph. The image and the result are not stored.
+    """
+    data = file.file.read(MAX_UPLOAD_BYTES + 1)
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="The image is too large. Use a file under 4 MB.")
+    try:
+        return inference_service.analyze(data, file.filename, threshold)
+    except InvalidRadiograph as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    except FileNotFoundError:
+        logger.error("Model file is missing")
+        raise HTTPException(status_code=503, detail="The segmentation model is not installed on this server.")
+    except Exception:
+        logger.exception("Analysis failed")
+        raise HTTPException(status_code=500, detail="The analysis failed. No result was generated.")
 
 @app.post("/api/chat")
 @app.post("/api/assistant/chat")

@@ -12,13 +12,16 @@ import {
   ChevronUp
 } from 'lucide-react';
 import { apiService } from '../services/api';
-import { IS_PUBLIC_DEMO, DEMO_SAMPLE_CASE_ID } from '../config';
+import { ACCEPTED_IMAGES } from '../services/imageUpload';
+import { SAMPLE_XRAY_URL } from '../config';
 
 export const NewAnalysisPage: React.FC = () => {
   const navigate = useNavigate();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [threshold, setThreshold] = useState<number>(0.50);
+  const [threshold, setThreshold] = useState<number>(
+    () => parseFloat(localStorage.getItem('dental_caries_threshold') || '') || 0.50
+  );
   const [showSettings, setShowSettings] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
@@ -32,24 +35,28 @@ export const NewAnalysisPage: React.FC = () => {
     'Preparing clinical findings',
   ];
 
+  const selectFile = (file: File) => {
+    setSelectedFile(file);
+    setErrorMsg(null);
+    setPreviewUrl(URL.createObjectURL(file));
+  };
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      setSelectedFile(file);
-      setErrorMsg(null);
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
-    }
+    if (e.target.files?.[0]) selectFile(e.target.files[0]);
   };
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      const file = e.dataTransfer.files[0];
-      setSelectedFile(file);
-      setErrorMsg(null);
-      const url = URL.createObjectURL(file);
-      setPreviewUrl(url);
+    if (e.dataTransfer.files?.[0]) selectFile(e.dataTransfer.files[0]);
+  };
+
+  const handleUseSample = async () => {
+    try {
+      const response = await fetch(SAMPLE_XRAY_URL);
+      if (!response.ok) throw new Error();
+      selectFile(new File([await response.blob()], 'sample-xray.jpg', { type: 'image/jpeg' }));
+    } catch {
+      setErrorMsg('The sample X-ray could not be loaded. Please try again.');
     }
   };
 
@@ -70,7 +77,7 @@ export const NewAnalysisPage: React.FC = () => {
         }
         return prev;
       });
-    }, 600);
+    }, 2200);
 
     try {
       const result = await apiService.analyzeRadiograph(selectedFile, threshold);
@@ -88,37 +95,6 @@ export const NewAnalysisPage: React.FC = () => {
     setPreviewUrl(null);
     setErrorMsg(null);
   };
-
-  if (IS_PUBLIC_DEMO) {
-    return (
-      <div className="space-y-8 max-w-4xl mx-auto pb-16">
-        <div className="border-b border-slate-200 dark:border-[#1b2742] pb-6">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">
-            New Panoramic Analysis
-          </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Uploads are turned off here because the trained model is not hosted with this demo.
-          </p>
-        </div>
-        <div className="bg-white dark:bg-[#0d1322] border border-slate-200 dark:border-[#1b2742] rounded-3xl p-6 sm:p-8 shadow-sm space-y-5">
-          <img
-            src="/samples/opg_sample.png"
-            alt="Sample dental radiograph"
-            className="w-full max-h-80 object-contain rounded-xl bg-black"
-          />
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            Open the sample case to walk through the review workflow: image layers, region details, clinician sign-off, and PDF or JSON export.
-          </p>
-          <button
-            onClick={() => navigate(`/results/${DEMO_SAMPLE_CASE_ID}`)}
-            className="w-full py-3 px-6 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm transition"
-          >
-            Open sample case
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-8 max-w-4xl mx-auto pb-16">
@@ -146,7 +122,7 @@ export const NewAnalysisPage: React.FC = () => {
             Upload Panoramic Radiograph
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Upload a clear dental panoramic radiograph in PNG, JPG, JPEG, TIFF, BMP or DICOM format.
+            Upload a clear dental panoramic radiograph (PNG, JPG, TIFF or BMP). Images are processed in memory and not stored on the server. Do not upload images that show a patient's name.
           </p>
         </div>
 
@@ -196,7 +172,7 @@ export const NewAnalysisPage: React.FC = () => {
                   <span>Browse Files</span>
                   <input
                     type="file"
-                    accept="image/png,image/jpeg,image/tiff,image/bmp,image/dicom,.dcm"
+                    accept={ACCEPTED_IMAGES}
                     onChange={handleFileSelect}
                     className="hidden"
                   />
@@ -204,15 +180,15 @@ export const NewAnalysisPage: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => navigate(`/results/${DEMO_SAMPLE_CASE_ID}`)}
+                  onClick={handleUseSample}
                   className="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-[#121b2d] border border-slate-200 dark:border-[#1b2742] hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold transition"
                 >
-                  Open sample case
+                  Use a sample X-ray
                 </button>
               </div>
 
               <p className="text-[11px] text-slate-400 dark:text-slate-500 pt-3">
-                Supported formats: PNG, JPG, JPEG, TIFF, BMP, DICOM
+                Supported formats: PNG, JPG, TIFF, BMP
               </p>
             </div>
           )}
@@ -268,7 +244,7 @@ export const NewAnalysisPage: React.FC = () => {
                       Detection Sensitivity Threshold
                     </span>
                     <span className="text-xs font-mono font-bold text-cyan-600 dark:text-cyan-400">
-                      {threshold.toFixed(2)} {threshold === 0.50 && '(Optimal)'}
+                      {threshold.toFixed(2)} {threshold === 0.50 && '(Default)'}
                     </span>
                   </div>
                   <input
@@ -282,7 +258,7 @@ export const NewAnalysisPage: React.FC = () => {
                   />
                   <div className="flex justify-between text-[10px] text-slate-400">
                     <span>High Sensitivity (0.10)</span>
-                    <span className="font-semibold text-cyan-600 dark:text-cyan-400">Optimal Clinical (0.50)</span>
+                    <span className="font-semibold text-cyan-600 dark:text-cyan-400">Default (0.50)</span>
                     <span>High Specificity (0.90)</span>
                   </div>
                 </div>
@@ -298,7 +274,7 @@ export const NewAnalysisPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <h4 className="font-bold text-sm text-cyan-600 dark:text-cyan-400 flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-cyan-500 animate-ping" />
-              <span>Analyzing Panoramic Radiograph</span>
+              <span>Analyzing Panoramic Radiograph (about 10 seconds)</span>
             </h4>
             <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
               Stage {currentStepIndex + 1} of {clinicalSteps.length}

@@ -77,6 +77,9 @@ export interface AnalysisResult {
   clinicalReview?: ClinicalReviewData;
   clinicalRecommendation: string;
   inferenceTimeMs: number;
+  threshold?: number;
+  imageWidth?: number;
+  imageHeight?: number;
 }
 
 export interface HealthStatus {
@@ -85,6 +88,7 @@ export interface HealthStatus {
   serviceName: string;
   version: string;
   device?: string;
+  geminiConfigured?: boolean;
 }
 
 export interface HistoryItem {

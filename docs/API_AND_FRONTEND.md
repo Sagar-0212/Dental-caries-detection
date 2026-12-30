@@ -128,20 +128,10 @@ Purges memory and session state for the provided `session_id`.
 Receives an uploaded panoramic image file (`multipart/form-data`) and executes MLUA patch segmentation and heuristic staging.
 - **Response `200 OK`:** Returns structured `AnalysisResult` object containing candidate lesion coordinates, bounding boxes, pixel areas, model-predicted probabilities, and binary mask URLs.
 
-#### `GET /api/history`
-Returns paginated list of previously analyzed clinical cases.
-
-#### `GET /api/history/{id}`
-Returns full detailed analysis payload for a specific case identifier.
-
 ---
 
-### Clinical Reporting & Export
-#### `GET /api/reports/{id}/pdf`
-Generates a downloadable vector 2-page PDF radiology report with embedded radiograph overlays and metrics.
-
-#### `GET /api/reports/{id}/json`
-Exports machine-readable JSON containing raw lesion pixel coordinates and metadata.
+### Case History & Exports
+The server stores nothing. The browser keeps analyzed cases and clinician reviews in IndexedDB, and creates the PDF and JSON exports itself.
 
 ---
 

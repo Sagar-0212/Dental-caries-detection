@@ -7,8 +7,8 @@ Thank you for your interest in contributing to the **MLUA Dental Caries Segmenta
 1. **Fork the Repository** on GitHub.
 2. **Clone your fork locally**:
    ```bash
-   git clone https://github.com/nupurmadaan04/dental-caries.git
-   cd dental-caries
+   git clone https://github.com/Sagar-0212/Dental-caries-detection.git
+   cd Dental-caries-detection
    ```
 3. **Create a topic branch**:
    ```bash

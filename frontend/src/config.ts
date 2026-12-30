@@ -1,15 +1,9 @@
-import { SAMPLE_ANALYSES } from './data/mockData';
+import { EXAMPLE_CASES } from './data/exampleCases';
 
-/**
- * True only for the public portfolio build (VITE_PUBLIC_DEMO=true, set in vercel.json).
- * That build has no inference backend, so uploads are disabled.
- */
-export const IS_PUBLIC_DEMO = (import.meta as any).env?.VITE_PUBLIC_DEMO === 'true';
+/** Bundled cases: public-domain X-rays with saved output from the real model. */
+export const isExampleCase = (id?: string): boolean => Boolean(id && id in EXAMPLE_CASES);
 
-export const DEMO_SAMPLE_CASE_ID = 'CA-1788719555516';
+export const EXAMPLE_NOTICE =
+  'Example case: a public-domain X-ray with real model output. Not for medical use.';
 
-/** Built-in cases are written by hand to show the interface. The model never produced them. */
-export const isSampleCase = (id?: string): boolean => Boolean(id && id in SAMPLE_ANALYSES);
-
-export const DEMO_NOTICE =
-  'Illustrative sample data. Not model output, not a patient record, and not for medical use.';
+export const SAMPLE_XRAY_URL = '/samples/sample-1.jpg';
